@@ -102,6 +102,26 @@ The main files of the StablePay widget and their purposes are:
 
 A simple example merchant website with the StablePay widget embedded is available in the [StablePay-MerchantWebsiteDemo](https://github.com/DjedAlliance/StablePay-MerchantWebsiteDemo).
 
+> **Note:** the merchant demo currently targets the legacy Djed release
+> (`stablepay-sdk@1.0.3`). It is not the current Tectonic integration
+> reference. Use `stablepay-sdk/example` and `stablepay-sdk/INTEGRATION.md`
+> for the Tectonic local preview.
+
+## **Building with AI**
+
+An Agent Skill for StablePay checkout integrations lives at
+[`skills/stablepay/SKILL.md`](skills/stablepay/SKILL.md). It inlines the
+minimum Tectonic local-preview contract so an agent can integrate the widget
+without guessing from the older public docs.
+
+```bash
+npx skills add StabilityNexus/StablePay --skill stablepay
+```
+
+The skill is intentionally scoped to the local Tectonic preview. It refuses to
+treat npm `stablepay-sdk@1.0.3` as the current package because that release is
+the legacy Djed build.
+
 
 
 <!-- Use Back Button after each section -->
