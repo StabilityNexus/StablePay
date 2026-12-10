@@ -63,7 +63,7 @@ export default function Checkout() {
 | Option | Required | Description |
 | --- | --- | --- |
 | `receivingAddress` | Yes | Merchant address that receives the stablecoin payment. |
-| `amounts` | No | Object keyed by network key. Each entry needs a numeric `stablecoin` amount greater than zero. |
+| `amounts` | No | Object keyed by network key. Each entry needs a numeric `stablecoin` amount greater than zero. Networks without an entry default to `0`; add an entry for every network that should accept payment. |
 | `blacklist` | No | Array of numeric chain IDs to exclude from the network selector. |
 
 `Config` validates immediately and throws if `receivingAddress` is empty, a network key in `amounts` is not present in `networksConfig`, or a stablecoin amount is not a positive number.
@@ -93,8 +93,8 @@ The callback receives one object:
 | `txHash` | Confirmed transaction hash. |
 | `network` | Selected network key, for example `tectonic-local`. |
 | `token` | Selected token key: `stablecoin` or `native`. |
-| `amount`, `tokenSymbol` | What the customer paid. On the native flow this is the quoted native currency amount, not the stablecoin invoice. |
-| `amountReceived`, `receivedSymbol` | What the merchant receives, always denominated in the configured stablecoin. |
+| `amount`, `tokenSymbol` | What the customer paid. On the native flow, `amount` is the quoted native-currency display value, truncated to eight decimal places, not the stablecoin invoice. Use the submitted transaction for the exact value. |
+| `amountReceived`, `receivedSymbol` | Configured stablecoin invoice amount and symbol. `amountReceived` is not read from the transaction receipt; on the native flow the minted stablecoin amount can differ, so use the receipt events for the actual delivered amount. |
 | `receivingAddress` | Merchant address used for the payment. |
 
 The `stablecoin` flow transfers stablecoins directly to the merchant. The `native` flow quotes the native currency required to mint the invoiced stablecoin amount and sends it in one transaction; the customer pays native currency while the merchant receives stablecoins.
