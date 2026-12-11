@@ -117,6 +117,15 @@ The package has a default `StablePay` object and matching named exports:
 
 For direct use, `new Transaction(networkConfig)` takes a full entry from `networksConfig`, not a URI. After `await transaction.init()`, the useful methods are `getBlockchainDetails()`, `quoteNativePayment(amount)`, `buyStablecoins(payer, receiver, value)`, `buildTransferTx({ from, to, amount })`, `getStablecoinAddress()`, `getDecimals()`, and `getWarnings()`. `quoteNativePayment` returns `requiredBC` (exact bigint in wei), `requiredBCFormatted` (display string), and `scPrice`; `buyStablecoins` must receive `requiredBC`, not a parsed display string.
 
+The two payment flows use different amount units. `quoteNativePayment(amount)` takes a whole-token stablecoin amount, so `quoteNativePayment('5')` quotes 5 SC. `buildTransferTx({ amount })` takes a bigint in the token's base units and passes it unchanged to the ERC-20 `transfer` call, so `amount: 5n` sends 5 base units, not 5 SC. Scale whole-token amounts with `getDecimals()` before building a transfer:
+
+```js
+import { parseUnits } from 'viem';
+
+const amount = parseUnits('5', transaction.getDecimals()); // 5 SC in base units
+const tx = transaction.buildTransferTx({ from: payer, to: merchant, amount });
+```
+
 ## Networks
 
 `networksConfig` currently contains only `tectonic-local` (anvil, chain ID `31337`, RPC `http://127.0.0.1:8545`). Tectonic has no public deployment yet, so local development uses `tectonic-local/script/DeployLocal.s.sol` and `useLocalTectonic`. Network keys used in `amounts` must exist in `networksConfig`.
