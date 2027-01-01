@@ -145,6 +145,17 @@ const TransactionReview = ({ onTransactionComplete, onTransactionUnderpaid }) =>
     }
   };
 
+  const runMerchantCallback = (name, callback, payload) => {
+    if (!callback) return;
+    try {
+      Promise.resolve(callback(payload)).catch((callbackError) => {
+        console.error(`${name} callback failed:`, callbackError);
+      });
+    } catch (callbackError) {
+      console.error(`${name} callback failed:`, callbackError);
+    }
+  };
+
   const executePayment = async () => {
     if (!account || !contextTransactionDetails || !transaction) {
       setMessage("Wallet not connected or transaction details missing");
@@ -273,26 +284,24 @@ const TransactionReview = ({ onTransactionComplete, onTransactionUnderpaid }) =>
 
         if (!check.ok) {
           setMessage(
-            `Payment confirmed, but the merchant was credited ${check.mintedFormatted} ` +
+            `Payment confirmed, but the merchant was credited ${check.mintedDisplay} ` +
               `${stablecoinSymbol} instead of ${contextTransactionDetails.amount} ${stablecoinSymbol}. ` +
               `The price or fee changed after the quote. Please contact the merchant to settle the difference.`
           );
           setInteractionState('UNDERPAID');
 
-          if (onTransactionUnderpaid) {
-            onTransactionUnderpaid({
-              txHash,
-              network: selectedNetwork,
-              token: selectedToken?.key,
-              amount: paidAmount,
-              tokenSymbol: paidSymbol,
-              amountInvoiced: contextTransactionDetails?.amount,
-              amountReceived: check.mintedFormatted,
-              shortfall: check.shortfallFormatted,
-              receivedSymbol: stablecoinSymbol,
-              receivingAddress: receiver,
-            });
-          }
+          runMerchantCallback('onTransactionUnderpaid', onTransactionUnderpaid, {
+            txHash,
+            network: selectedNetwork,
+            token: selectedToken?.key,
+            amount: paidAmount,
+            tokenSymbol: paidSymbol,
+            amountInvoiced: contextTransactionDetails?.amount,
+            amountReceived: check.mintedFormatted,
+            shortfall: check.shortfallFormatted,
+            receivedSymbol: stablecoinSymbol,
+            receivingAddress: receiver,
+          });
           return;
         }
       }
@@ -301,26 +310,24 @@ const TransactionReview = ({ onTransactionComplete, onTransactionUnderpaid }) =>
         setMessage(`Transaction confirmed successfully!`);
         setInteractionState('SUCCESS');
         
-        if (onTransactionComplete) {
-          onTransactionComplete({
-            txHash,
-            network: selectedNetwork,
-            token: selectedToken?.key,
+        runMerchantCallback('onTransactionComplete', onTransactionComplete, {
+          txHash,
+          network: selectedNetwork,
+          token: selectedToken?.key,
 
-            // What the consumer paid. On the native path this is basecoin
-            // (0.00255102 ETH), NOT the stablecoin invoice.
-            amount: paidAmount,
-            tokenSymbol: paidSymbol,
+          // What the consumer paid. On the native path this is basecoin
+          // (0.00255102 ETH), NOT the stablecoin invoice.
+          amount: paidAmount,
+          tokenSymbol: paidSymbol,
 
-            // What the merchant receives — always denominated in stablecoins,
-            // whichever token the consumer chose to pay with. This is the
-            // figure a merchant should reconcile against their invoice.
-            amountReceived: contextTransactionDetails?.amount,
-            receivedSymbol: stablecoinSymbol,
+          // What the merchant receives — always denominated in stablecoins,
+          // whichever token the consumer chose to pay with. This is the
+          // figure a merchant should reconcile against their invoice.
+          amountReceived: contextTransactionDetails?.amount,
+          receivedSymbol: stablecoinSymbol,
 
-            receivingAddress: contextTransactionDetails?.receivingAddress,
-          });
-        }
+          receivingAddress: contextTransactionDetails?.receivingAddress,
+        });
       } else {
         throw new Error('Transaction reverted on-chain.');
       }
