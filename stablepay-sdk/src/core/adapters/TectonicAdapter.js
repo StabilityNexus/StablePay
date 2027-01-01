@@ -75,7 +75,8 @@ export class TectonicAdapter {
     const decimals = this.getDecimals();
     return {
       ...result,
-      mintedFormatted: fromBaseUnits(result.minted, decimals, 6),
+      mintedFormatted: fromBaseUnits(result.minted, decimals, decimals),
+      mintedDisplay: fromBaseUnits(result.minted, decimals, 6),
       shortfallFormatted: fromBaseUnits(result.shortfall, decimals, decimals),
     };
   }
