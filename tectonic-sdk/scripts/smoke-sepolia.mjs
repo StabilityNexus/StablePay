@@ -105,9 +105,14 @@ async function main() {
   const minted = stablecoinsForPayment(quote.requiredBC, quote.scPriceMint, client.fees);
   check("quoted payment mints at least the invoice", minted >= quote.amountSC, `surplus=${minted - quote.amountSC} base units`);
 
+  if (fail > 0) {
+    console.log(`\n${pass} passed, ${fail} failed${MINT ? " (not sending the mint)" : ""}`);
+    process.exit(1);
+  }
+
   if (!MINT) {
-    console.log(`\n${pass} passed, ${fail} failed (read-only; pass --mint with PRIVATE_KEY to send a mint)`);
-    process.exit(fail === 0 ? 0 : 1);
+    console.log(`\n${pass} passed, 0 failed (read-only; pass --mint with PRIVATE_KEY to send a mint)`);
+    process.exit(0);
   }
 
   if (!process.env.PRIVATE_KEY) {
