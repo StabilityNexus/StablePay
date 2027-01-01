@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { encodeAbiParameters, encodeEventTopics } from "viem";
 import { TectonicClient, TECTONIC_ABI } from "../src/tectonic.js";
 import { RESERVE_HEALTH } from "../src/constants.js";
+import { requiredPaymentForStablecoins } from "../src/pricing.js";
 
 const D = 10n ** 18n;
 const ADDRESS = "0x1111111111111111111111111111111111111111";
@@ -101,6 +102,32 @@ test("quotes use the current devFee, not the one read at init", async () => {
 
   assert.equal(client.fees.devFee, 2n * 10n ** 16n);
   assert.ok(after.requiredBC > before.requiredBC, "a higher devFee raises the quote");
+});
+
+test("overlapping quotes each use the devFee from their own refresh", async () => {
+  const { client, publicClient } = makeClient();
+  await client.init();
+
+  const devFees = [1n * 10n ** 15n, 9n * 10n ** 15n];
+  const releasePrice = [];
+  const read = publicClient.readContract.bind(publicClient);
+  publicClient.readContract = async (args) => {
+    if (args.functionName === "devFee") return devFees.shift();
+    if (args.functionName === "scPriceMint") {
+      return new Promise((resolve) => releasePrice.push(() => resolve(publicClient.state.scPriceMint)));
+    }
+    return read(args);
+  };
+
+  const first = client.quoteMint("10");
+  const second = client.quoteMint("10");
+  await new Promise((resolve) => setImmediate(resolve));
+  releasePrice.forEach((release) => release());
+  const [a, b] = await Promise.all([first, second]);
+
+  const { scPriceMint: price, fee } = publicClient.state;
+  assert.equal(a.requiredBC, requiredPaymentForStablecoins(10n * D, price, { fee, devFee: 1n * 10n ** 15n }));
+  assert.equal(b.requiredBC, requiredPaymentForStablecoins(10n * D, price, { fee, devFee: 9n * 10n ** 15n }));
 });
 
 test("init produces an actionable error when the address is not a Tectonic contract", async () => {

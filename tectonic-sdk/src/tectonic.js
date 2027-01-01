@@ -225,8 +225,8 @@ export class TectonicClient {
     this._requireInit();
     const decimals = this.params.decimals ?? SC_DECIMALS;
     const amount = toBaseUnits(amountSC, decimals);
-    const [price] = await Promise.all([this.scPriceMint(), this._refreshDevFee()]);
-    const requiredBC = requiredPaymentForStablecoins(amount, price, this.fees);
+    const [price, devFee] = await Promise.all([this.scPriceMint(), this._refreshDevFee()]);
+    const requiredBC = requiredPaymentForStablecoins(amount, price, { fee: this.params.fee, devFee });
 
     return {
       amountSC: amount,
@@ -246,9 +246,9 @@ export class TectonicClient {
    */
   async quotePayment(amountBC) {
     this._requireInit();
-    const [price] = await Promise.all([this.scPriceMint(), this._refreshDevFee()]);
+    const [price, devFee] = await Promise.all([this.scPriceMint(), this._refreshDevFee()]);
     const value = typeof amountBC === "bigint" ? amountBC : toBaseUnits(amountBC, 18);
-    const amountSC = stablecoinsForPayment(value, price, this.fees);
+    const amountSC = stablecoinsForPayment(value, price, { fee: this.params.fee, devFee });
     return {
       amountBC: value,
       amountSC,
@@ -265,8 +265,8 @@ export class TectonicClient {
     this._requireInit();
     const decimals = this.params.decimals ?? SC_DECIMALS;
     const amount = toBaseUnits(amountSC, decimals);
-    const [price] = await Promise.all([this.scPriceRedeem(), this._refreshDevFee()]);
-    const payoutBC = payoutForRedemption(amount, price, this.fees);
+    const [price, devFee] = await Promise.all([this.scPriceRedeem(), this._refreshDevFee()]);
+    const payoutBC = payoutForRedemption(amount, price, { fee: this.params.fee, devFee });
     return {
       amountSC: amount,
       payoutBC,
